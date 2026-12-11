@@ -7,3 +7,14 @@
 - **Errors never look like success.** On API failure, tools return an empty result plus an explicit `error` field. `getProductDetails` distinguishes `found: false` (404) from an API failure (`error`), and reports stock as `{ unknown: true, error }` if only the stock call fails. The instructions tell the agent to relay this rather than guess.
 - **Options.** The API has no size/variant field, so `options` returns the product `tags` only; the agent must not invent sizes.
 - `returnOrder` is deliberately not implemented here; it arrives with the workflows step.
+
+## Generative UI
+
+- **One component per tool.** `searchProducts` renders `AgentProductList` (responsive grid of image, name, price, link to `/products/{slug}`); `getProductDetails` renders `AgentProductCard` (gallery, description, price, stock, tags, link). Types come from `ShoppingAgentUIMessage` and the `UIToolInvocation` aliases in `lib/agent.ts`, so tool inputs/outputs are typed end to end.
+- **Every state is handled.** Loading (skeleton with "Procurando..."), tool failure (`output-error` or `error` field → friendly message, no technical detail), empty results, product not found (`found: false`, shown as info, not error), and unknown stock (shown as "Estoque não verificado", never assumed available).
+- **Accessibility.** Loading uses `role="status"`, errors `role="alert"`; images have alt text (gallery thumbnails are labelled buttons with `aria-pressed`); links and buttons are keyboard-reachable with visible focus rings; layouts collapse to a single column on mobile.
+- **Text vs. UI.** The agent is told not to repeat what the UI shows, to keep a short summary, and not to offer actions that don't exist (checkout, add to cart).
+- **`getAllCategories` has no UI.** It is a lookup the model uses to pick valid slugs; showing raw category data adds noise, so the chat renders `null` for it.
+- **Chat state survives resizing.** The `Chat` instance and the input text live in `AgentChatProvider`, mounted above the Sidebar, so crossing the 768px breakpoint (desktop panel ↔ mobile Sheet, which unmounts `AgentChat`) no longer resets the conversation. The instance is built in one place (`createShoppingChat`), so a transport swap or stream resumption changes only that function.
+- **No false "empty" notice.** When one reply makes several `searchProducts` calls, the "Nenhum produto encontrado" state shows only for the last search and only if no other search in that message returned results; loading and error states are unchanged.
+- **Labelled input and submit.** The textarea has `aria-label="Mensagem para o assistente"` (placeholder unchanged), and the submit button has a Portuguese `aria-label` ("Enviar mensagem", or "Aguardando resposta" while streaming) overriding the component's English default.

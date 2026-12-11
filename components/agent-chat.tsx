@@ -10,9 +10,11 @@
  *
  * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/chat-agent
  */
-import { useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { X } from "lucide-react";
+import { useAgentChat } from "@/components/agent-chat-provider";
+import { AgentProductCard } from "@/components/agent-product-card";
+import { AgentProductList } from "@/components/agent-product-list";
 import {
   Conversation,
   ConversationContent,
@@ -34,10 +36,8 @@ import {
 } from "@/components/ai-elements/prompt-input";
 
 export function AgentChat() {
-  const [input, setInput] = useState("");
-  const { messages, sendMessage, status, error, clearError } = useChat({
-    onError: (err) => console.error("[agent-chat]", err.message),
-  });
+  const { chat, input, setInput } = useAgentChat();
+  const { messages, sendMessage, status, error, clearError } = useChat({ chat });
 
   const handleSubmit = (message: PromptInputMessage) => {
     const text = message.text.trim();
@@ -50,19 +50,44 @@ export function AgentChat() {
     <div className="flex h-full min-h-0 flex-col">
       <Conversation className="flex-1">
         <ConversationContent>
-          {messages.map((message) => (
+          {messages.map((message) => {
+            const searches = message.parts.filter(
+              (p) => p.type === "tool-searchProducts",
+            );
+            const lastSearch = searches[searches.length - 1];
+            const anySearchHasResults = searches.some(
+              (p) =>
+                p.type === "tool-searchProducts" &&
+                p.state === "output-available" &&
+                !p.output.error &&
+                p.output.count > 0,
+            );
+            return (
             <Message key={message.id} from={message.role}>
               <MessageContent>
-                {message.parts.map((part, i) =>
-                  part.type === "text" ? (
-                    <MessageResponse key={`${message.id}-${i}`}>
-                      {part.text}
-                    </MessageResponse>
-                  ) : null,
-                )}
+                {message.parts.map((part, i) => {
+                  const key = `${message.id}-${i}`;
+                  switch (part.type) {
+                    case "text":
+                      return <MessageResponse key={key}>{part.text}</MessageResponse>;
+                    case "tool-searchProducts":
+                      return <AgentProductList
+                          key={key}
+                          invocation={part}
+                          showEmpty={part === lastSearch && !anySearchHasResults}
+                        />;
+                    case "tool-getProductDetails":
+                      return <AgentProductCard key={key} invocation={part} />;
+                    case "tool-getAllCategories":
+                      return null;
+                    default:
+                      return null;
+                  }
+                })}
               </MessageContent>
             </Message>
-          ))}
+            );
+          })}
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
@@ -93,11 +118,20 @@ export function AgentChat() {
               value={input}
               onChange={(e) => setInput(e.currentTarget.value)}
               placeholder="Ask the agent"
+              aria-label="Mensagem para o assistente"
             />
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools />
-            <PromptInputSubmit status={status} disabled={!input.trim()} />
+            <PromptInputSubmit
+              status={status}
+              disabled={!input.trim()}
+              aria-label={
+                status === "streaming" || status === "submitted"
+                  ? "Aguardando resposta"
+                  : "Enviar mensagem"
+              }
+            />
           </PromptInputFooter>
         </PromptInput>
       </div>
