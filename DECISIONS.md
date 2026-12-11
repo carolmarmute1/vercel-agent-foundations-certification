@@ -25,3 +25,15 @@
 - **Sem repetir efeitos.** Se `createReturnStep` falha, só ele roda de novo; os steps já concluídos são reproduzidos do log de eventos, então o cliente não recebe outra notificação nem outra pré-autorização.
 - **Erros transitórios x definitivos.** Erros de rede, 5xx, 408 e 429 são relançados e o runtime tenta de novo (padrão: 3 retries). Respostas 4xx (pedido inexistente, entrada inválida) viram `FatalError` e não geram retry.
 - **Chat sem bloqueio.** `returnOrder` só chama `start(returnFlow, [orderId, reason])` e devolve `{ started, runId, orderId }` na hora. O agente confirma que a devolução foi iniciada, nunca que o reembolso foi pago; falha ao iniciar volta como `error`.
+
+## Chat durável
+
+- **WorkflowAgent em vez de ToolLoopAgent na rota.** `chatFlow` (`"use workflow"`) roda o loop do agente dentro do workflow; cada chamada ao modelo vira um step durável com retry automático, e a resposta sai pelo stream do run (`getWritable<ModelCallStreamPart>()`). Modelo e instruções vêm de `lib/shopping-config.ts`, compartilhados com `shoppingAgent`, que continua existindo só para os tipos de UI.
+- **`"use step"` no `execute` de todas as tools.** Chamadas à API da loja são I/O de rede: como steps, ganham retry e ficam registradas no log do run. `returnOrder` precisa disso porque `start()` (efeito colateral) tem de rodar em step, para não disparar de novo num replay do workflow.
+- **O que muda no transport.** `createShoppingChat()` passa a usar `WorkflowChatTransport` (api `/api/chat`), que lê o header `x-workflow-run-id` e entende o chunk de reset quando um step é repetido. A rota devolve esse header, converte com `createModelCallToUIChunkTransform` e mantém o `onError` que loga no servidor e devolve mensagem genérica. A retomada de stream (`/api/chat/[id]/stream`) ainda não foi implementada.
+
+## Ajustes do agente
+
+- **`sort` no `searchProducts`.** A API não ordena, e cortar em 10 antes de ordenar daria o "mais barato" errado. Com `sort`, a tool busca todos os produtos que casam com o filtro (páginas de 100, até 10 páginas), ordena por preço no servidor e só então limita a 10.
+- **Sempre uma frase após a tool.** As instruções exigem uma frase curta de resposta depois de qualquer tool, mesmo com os cards na tela, e texto citando produto e preço nas perguntas de "mais barato/mais caro".
+- **Devolução sem promessas.** O agente diz apenas que a devolução foi iniciada e está sendo processada; não promete e-mails, atualizações nem prazo de reembolso, porque o fluxo não garante nada disso.

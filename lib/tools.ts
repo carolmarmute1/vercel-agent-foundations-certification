@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { start } from "workflow/api";
+import type { Product } from "@/lib/types";
 import { returnFlow } from "@/lib/workflows/return-flow";
 import {
   ApiRequestError,
@@ -22,6 +23,7 @@ export const getAllCategories = tool({
     "List the store's real product categories (slug, name, productCount). Call this before filtering by category.",
   inputSchema: z.object({}),
   execute: async () => {
+    "use step";
     try {
       const categories = await getCategories();
       return {
@@ -39,7 +41,7 @@ export const getAllCategories = tool({
 
 export const searchProducts = tool({
   description:
-    "Search the catalog by free-text query and/or category slug. Returns up to 10 products. Use getAllCategories first to get valid category slugs.",
+    "Search the catalog by free-text query and/or category slug. Returns up to 10 products. Use getAllCategories first to get valid category slugs. Use sort for cheapest/most expensive questions.",
   inputSchema: z.object({
     query: z
       .string()
@@ -53,8 +55,15 @@ export const searchProducts = tool({
       .max(50)
       .optional()
       .describe("Category slug from getAllCategories. Omit for all categories."),
+    sort: z
+      .enum(["price_asc", "price_desc"])
+      .optional()
+      .describe(
+        "Sort all matching products by price before taking the top 10: price_asc = cheapest first, price_desc = most expensive first. Omit for default order.",
+      ),
   }),
-  execute: async ({ query, category: requested }) => {
+  execute: async ({ query, category: requested, sort }) => {
+    "use step";
     try {
       let category: string | undefined;
       if (requested) {
@@ -72,11 +81,28 @@ export const searchProducts = tool({
         }
         category = match.slug;
       }
-      const products = await getProducts({
-        limit: 10,
+      const filter = {
         search: query || undefined,
         category: category || undefined,
-      });
+      };
+      let products: Product[];
+      if (sort) {
+        // Sort over ALL matches, then cut to 10 (the API has no sort param).
+        const PAGE = 100;
+        const MAX_PAGES = 10;
+        const all: Product[] = [];
+        for (let page = 1; page <= MAX_PAGES; page++) {
+          const batch = await getProducts({ ...filter, limit: PAGE, page });
+          all.push(...batch);
+          if (batch.length < PAGE) break;
+        }
+        all.sort((a, b) =>
+          sort === "price_asc" ? a.price - b.price : b.price - a.price,
+        );
+        products = all.slice(0, 10);
+      } else {
+        products = await getProducts({ ...filter, limit: 10 });
+      }
       return {
         count: products.length,
         products: products.map((p) => ({
@@ -108,6 +134,7 @@ export const getProductDetails = tool({
       .describe("Product id or slug, e.g. 'bottle_001'."),
   }),
   execute: async ({ productId }) => {
+    "use step";
     let product;
     try {
       product = await getProductById(productId);
@@ -167,6 +194,7 @@ export const returnOrder = tool({
       .describe("Why the customer is returning the order (10-500 characters)."),
   }),
   execute: async ({ orderId, reason }) => {
+    "use step";
     try {
       const run = await start(returnFlow, [orderId, reason]);
       return { started: true as const, runId: run.runId, orderId };

@@ -8,6 +8,7 @@
  * the transport (e.g. WorkflowChatTransport) or add stream resumption here.
  */
 import { Chat } from "@ai-sdk/react";
+import { WorkflowChatTransport } from "@ai-sdk/workflow/client";
 import {
   createContext,
   useContext,
@@ -19,6 +20,9 @@ import type { ShoppingAgentUIMessage } from "@/lib/agent";
 
 function createShoppingChat() {
   return new Chat<ShoppingAgentUIMessage>({
+    transport: new WorkflowChatTransport<ShoppingAgentUIMessage>({
+      api: "/api/chat",
+    }),
     onError: (err) => console.error("[agent-chat]", err.message),
   });
 }
