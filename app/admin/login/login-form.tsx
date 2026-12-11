@@ -14,7 +14,7 @@ export function LoginForm({ hasError }: LoginFormProps) {
   return (
     <form action={loginAction} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password">Password</Label>
+        <Label htmlFor="password">Senha</Label>
         <Input
           id="password"
           name="password"
@@ -25,7 +25,9 @@ export function LoginForm({ hasError }: LoginFormProps) {
         />
       </div>
       {hasError && (
-        <p className="text-sm text-destructive">Incorrect password.</p>
+        <p role="alert" className="text-sm text-destructive">
+          Não foi possível entrar. Verifique a senha e tente novamente mais tarde.
+        </p>
       )}
       <SubmitButton />
     </form>
@@ -36,7 +38,7 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" disabled={pending}>
-      {pending ? "Signing in…" : "Sign in"}
+      {pending ? "Entrando…" : "Entrar"}
     </Button>
   );
 }

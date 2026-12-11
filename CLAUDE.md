@@ -26,6 +26,7 @@ There is no test framework wired up.
 `.env.local` (gitignored) holds:
 
 - `BYPASS_SECRET` — required. Sent as the `x-vercel-protection-bypass` header on every API call. Must never be exposed to the client (no `NEXT_PUBLIC_` prefix).
+- `ADMIN_PASSWORD` — required for `/admin`. Server-only; if unset, admin login fails closed.
 - `API_BASE_URL` — optional. Defaults to `https://vercel-agentic-swag-store-api.vercel.app/api` in `lib/api.ts`.
 
 `.env.example` is the redacted template for new developers.

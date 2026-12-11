@@ -26,6 +26,10 @@ export async function GET(
   try {
     const run = getRun(id);
     if (!(await run.exists)) return json(404, "Run not found.");
+    // Admin runs must never be readable through the public shop route.
+    if ((await run.workflowName).includes("adminChatFlow")) {
+      return json(404, "Run not found.");
+    }
 
     // Replay the source from the beginning; `uiStartIndex` tells the
     // transform how many UI chunks the client already has.
