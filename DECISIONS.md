@@ -18,3 +18,10 @@
 - **Chat state survives resizing.** The `Chat` instance and the input text live in `AgentChatProvider`, mounted above the Sidebar, so crossing the 768px breakpoint (desktop panel ↔ mobile Sheet, which unmounts `AgentChat`) no longer resets the conversation. The instance is built in one place (`createShoppingChat`), so a transport swap or stream resumption changes only that function.
 - **No false "empty" notice.** When one reply makes several `searchProducts` calls, the "Nenhum produto encontrado" state shows only for the last search and only if no other search in that message returned results; loading and error states are unchanged.
 - **Labelled input and submit.** The textarea has `aria-label="Mensagem para o assistente"` (placeholder unchanged), and the submit button has a Portuguese `aria-label` ("Enviar mensagem", or "Aguardando resposta" while streaming) overriding the component's English default.
+
+## Workflows – retorno
+
+- **Steps separados.** `returnFlow` chama `getOrderStep`, `notifyReturnInProcessStep`, `preauthorizeRefundStep` e `createReturnStep`, cada um com `"use step"`. Cada step é reexecutado e cacheado de forma independente.
+- **Sem repetir efeitos.** Se `createReturnStep` falha, só ele roda de novo; os steps já concluídos são reproduzidos do log de eventos, então o cliente não recebe outra notificação nem outra pré-autorização.
+- **Erros transitórios x definitivos.** Erros de rede, 5xx, 408 e 429 são relançados e o runtime tenta de novo (padrão: 3 retries). Respostas 4xx (pedido inexistente, entrada inválida) viram `FatalError` e não geram retry.
+- **Chat sem bloqueio.** `returnOrder` só chama `start(returnFlow, [orderId, reason])` e devolve `{ started, runId, orderId }` na hora. O agente confirma que a devolução foi iniciada, nunca que o reembolso foi pago; falha ao iniciar volta como `error`.

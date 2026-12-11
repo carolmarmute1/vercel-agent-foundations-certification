@@ -1,5 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
+import { start } from "workflow/api";
+import { returnFlow } from "@/lib/workflows/return-flow";
 import {
   ApiRequestError,
   getCategories,
@@ -144,5 +146,37 @@ export const getProductDetails = tool({
       options: product.tags,
       stock,
     };
+  },
+});
+
+export const returnOrder = tool({
+  description:
+    "Start a return for an order. Requires the order id and the customer's reason. The return is processed in the background; this only confirms it was started.",
+  inputSchema: z.object({
+    orderId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .describe("The order id the customer wants to return."),
+    reason: z
+      .string()
+      .trim()
+      .min(10)
+      .max(500)
+      .describe("Why the customer is returning the order (10-500 characters)."),
+  }),
+  execute: async ({ orderId, reason }) => {
+    try {
+      const run = await start(returnFlow, [orderId, reason]);
+      return { started: true as const, runId: run.runId, orderId };
+    } catch (err) {
+      console.error("[returnOrder] could not start workflow", err);
+      return {
+        started: false as const,
+        orderId,
+        error: "Could not start the return right now. Please try again later.",
+      };
+    }
   },
 });

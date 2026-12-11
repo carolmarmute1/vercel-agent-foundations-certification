@@ -14,6 +14,7 @@ import { useChat } from "@ai-sdk/react";
 import { X } from "lucide-react";
 import { useAgentChat } from "@/components/agent-chat-provider";
 import { AgentProductCard } from "@/components/agent-product-card";
+import { AgentReturnStatus } from "@/components/agent-return-status";
 import { AgentProductList } from "@/components/agent-product-list";
 import {
   Conversation,
@@ -78,6 +79,8 @@ export function AgentChat() {
                         />;
                     case "tool-getProductDetails":
                       return <AgentProductCard key={key} invocation={part} />;
+                    case "tool-returnOrder":
+                      return <AgentReturnStatus key={key} invocation={part} />;
                     case "tool-getAllCategories":
                       return null;
                     default:

@@ -6,6 +6,7 @@ import {
 import {
   getAllCategories,
   getProductDetails,
+  returnOrder,
   searchProducts,
 } from "@/lib/tools";
 
@@ -27,8 +28,13 @@ Tools:
 - If a tool returns an error or no results, say so plainly. Never invent products, prices or stock, and never claim success when a tool failed.
 - If stock is unknown, say you couldn't check it.
 
+Returns:
+- To start a return you need both the orderId and the customer's reason. Ask for whichever is missing; only call returnOrder when you have both.
+- If returnOrder returns started: true, say the return was STARTED and will be processed. Do not say the refund was paid or completed.
+- If it returns an error, explain that the return could not be started and suggest trying again later. Never claim success.
+
 Do not invent return policies. If you don't know something, say so.`,
-  tools: { getAllCategories, searchProducts, getProductDetails },
+  tools: { getAllCategories, searchProducts, getProductDetails, returnOrder },
 });
 
 export type ShoppingAgentUIMessage = InferAgentUIMessage<typeof shoppingAgent>;
@@ -38,3 +44,4 @@ export type SearchProductsToolInvocation = UIToolInvocation<
 export type ProductDetailsToolInvocation = UIToolInvocation<
   typeof getProductDetails
 >;
+export type ReturnOrderToolInvocation = UIToolInvocation<typeof returnOrder>;
