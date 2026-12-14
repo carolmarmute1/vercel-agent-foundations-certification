@@ -226,9 +226,9 @@ export interface Return {
   callback: string | null;
   items: { productId: string; quantity: number }[];
   reason: string;
-  status: "pending" | "approved" | "rejected" | "processed";
+  status: "pending" | "processing" | "completed";
   scheduledFireAt: string;
-  decision: "approved" | "rejected" | null;
+  decision: "approved" | "rejected" | "needs_info" | null;
   refundAmount: number | null;
   notes: string | null;
   createdAt: string;

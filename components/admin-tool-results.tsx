@@ -98,7 +98,7 @@ export function AdminTicketsTable({ invocation }: { invocation: SupportTicketsIn
   if (o.error) return <ErrorBox />;
   if (o.count === 0) return <EmptyBox text="Nenhum ticket encontrado nesse período." />;
   return (
-    <TableShell caption="Tickets de suporte" note={`${o.count} ticket(s)`}>
+    <TableShell caption="Tickets de suporte" note={`${o.count} ticket(s)${o.truncated ? ` — limite de ${o.limit} atingido; pode haver mais` : ""}`}>
       <thead>
         <tr>
           {["ID", "Assunto", "Status", "Prioridade", "Categoria", "Responsável", "Criado em"].map((h) => (
@@ -133,10 +133,10 @@ export function AdminReturnsTable({ invocation }: { invocation: ReturnsHistoryIn
   if (o.error) return <ErrorBox />;
   if (o.count === 0) return <EmptyBox text="Nenhuma devolução encontrada nesse período." />;
   return (
-    <TableShell caption="Histórico de devoluções" note={`${o.count} devolução(ões)`}>
+    <TableShell caption="Histórico de devoluções" note={`${o.count} devolução(ões)${o.truncated ? ` — limite de ${o.limit} atingido; pode haver mais` : ""}`}>
       <thead>
         <tr>
-          {["ID", "Pedido", "Status", "Decisão", "Reembolso", "Motivo", "Criada em"].map((h) => (
+          {["ID", "Pedido", "Total do pedido", "Status", "Decisão", "Reembolso", "Motivo", "Criada em"].map((h) => (
             <th key={h} scope="col" className={th}>{h}</th>
           ))}
         </tr>
@@ -146,6 +146,7 @@ export function AdminReturnsTable({ invocation }: { invocation: ReturnsHistoryIn
           <tr key={r.id}>
             <td className={td}>{r.id}</td>
             <td className={td}>{r.orderId}</td>
+            <td className={td}>{r.order ? formatPrice(r.order.total) : "—"}</td>
             <td className={td}><Pill>{r.status}</Pill></td>
             <td className={td}>
               {r.decision ? <Pill tone={r.decision === "approved" ? "good" : "bad"}>{r.decision}</Pill> : "—"}
@@ -168,7 +169,7 @@ export function AdminStockTable({ invocation }: { invocation: InventoryStockInvo
   if (o.error) return <ErrorBox />;
   if (o.count === 0) return <EmptyBox text="Nenhum produto encontrado para esse filtro de estoque." />;
   const note = o.pagination
-    ? `Mostrando ${o.count} de ${o.pagination.total} (página ${o.pagination.page}/${o.pagination.totalPages})`
+    ? `Mostrando ${o.count} de ${o.pagination.total} (página ${o.pagination.page}/${o.pagination.totalPages}${o.pagination.hasNextPage ? "; há mais páginas" : ""})`
     : `${o.count} produto(s)`;
   return (
     <TableShell caption="Estoque por produto" note={note}>

@@ -47,11 +47,18 @@ const from = dateParam
   .optional()
   .describe('ISO 8601 or YYYY-MM-DD. Defaults to 30 days before "to". For vague windows pick a sensible range and state it.');
 const to = dateParam.optional().describe("ISO 8601 or YYYY-MM-DD. Defaults to now.");
-const limit = z.number().int().min(1).max(100).optional().describe("Max rows, 1-100 (default 25).");
+const DEFAULT_LIMIT = 25; // API default for tickets and returns
+const limit = z
+  .number()
+  .int()
+  .min(1)
+  .max(500)
+  .optional()
+  .describe("Max rows, 1-500 (default 25). These endpoints have no pages: if truncated is true, narrow the date range or raise the limit.");
 
 export const getSupportTickets = tool({
   description:
-    "List support tickets from the back office in a date range (status, priority, category, assignee, related order/return). Read-only. History covers about 180 days. Summarize; do not dump rows.",
+    "List support tickets from the back office in a date range (status, priority, category, assignee, related order/return). Read-only. History covers about 180 days. No pagination: use `truncated` and narrow the range. Summarize; do not dump rows.",
   inputSchema: z.object({
     from,
     to,
@@ -81,8 +88,12 @@ export const getSupportTickets = tool({
           relatedReturnId: t.relatedReturnId,
           createdAt: t.createdAt,
           updatedAt: t.updatedAt,
+          lastMessageAt: t.lastMessageAt,
         })),
         range: { from: meta.from, to: meta.to },
+        limit: input.limit ?? DEFAULT_LIMIT,
+        // The API has no pagination here: a full page may hide older rows.
+        truncated: data.length >= (input.limit ?? DEFAULT_LIMIT),
       };
     } catch (err) {
       return { count: 0, tickets: [], error: adminError(err) };
@@ -92,7 +103,7 @@ export const getSupportTickets = tool({
 
 export const getReturnsHistory = tool({
   description:
-    "List historical returns in a date range (items, status, decision, refund amount in cents, order summary). Read-only. History covers about 180 days.",
+    "List historical returns in a date range, filterable by status (pending/processing/completed) and decision (approved/rejected/needs_info). Each row has items, reason, refund amount in cents and the related order summary (id, total in cents, status). Read-only. History covers about 180 days. No pagination: use `truncated` and narrow the range.",
   inputSchema: z.object({
     from,
     to,
@@ -114,10 +125,14 @@ export const getReturnsHistory = tool({
           refundAmount: r.refundAmount,
           reason: r.reason,
           items: r.items,
+          notes: r.notes,
+          order: r.order ? { id: r.order.id, total: r.order.total, status: r.order.status } : null,
           createdAt: r.createdAt,
           processedAt: r.processedAt,
         })),
         range: { from: meta.from, to: meta.to },
+        limit: input.limit ?? DEFAULT_LIMIT,
+        truncated: data.length >= (input.limit ?? DEFAULT_LIMIT),
       };
     } catch (err) {
       return { count: 0, returns: [], error: adminError(err) };
@@ -132,8 +147,8 @@ export const getInventoryStock = tool({
     productIds: z.array(z.string().trim().min(1).max(100)).max(50).optional(),
     lowStock: z.boolean().optional().describe("true = only products with 1-5 units."),
     inStock: z.boolean().optional().describe("false = only out-of-stock products."),
-    page: z.number().int().min(1).max(1000).optional(),
-    limit: z.number().int().min(1).max(100).optional().describe("Max rows, 1-100 (default 50)."),
+    page: z.number().int().min(1).max(1000).optional().describe("1-based page. When pagination.hasNextPage is true, call again with page + 1 to read the rest."),
+    limit: z.number().int().min(1).max(200).optional().describe("Rows per page, 1-200 (default 50)."),
   }),
   execute: async (input) => {
     "use step";
@@ -152,8 +167,11 @@ export const getInventoryStock = tool({
         })),
         pagination: {
           page: meta.pagination.page,
+          limit: meta.pagination.limit,
           totalPages: meta.pagination.totalPages,
           total: meta.pagination.total,
+          hasNextPage: meta.pagination.hasNextPage,
+          hasPreviousPage: meta.pagination.hasPreviousPage,
         },
       };
     } catch (err) {
