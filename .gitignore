@@ -27,3 +27,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.swc
+
+# workflow local data and local tool settings
+.workflow-data/
+.claude/settings.local.json
