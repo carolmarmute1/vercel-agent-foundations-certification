@@ -1,7 +1,7 @@
 import { WorkflowAgent, type ModelCallStreamPart } from "@ai-sdk/workflow";
 import { convertToModelMessages, type UIMessage } from "ai";
 import { getWritable } from "workflow";
-import { ADMIN_MODEL, backOfficeInstructions } from "@/lib/admin-config";
+import { ADMIN_MODEL, backOfficeInstructions, memorySection } from "@/lib/admin-config";
 import { adminTools } from "@/lib/admin-tools";
 import { readMemories } from "@/lib/sandbox";
 
@@ -24,7 +24,7 @@ export async function adminChatFlow(messages: UIMessage[]) {
     instructions: [
       backOfficeInstructions,
       "",
-      memories ? `## Current memories\n\n${memories}` : "## Current memories\n\nNo memories yet.",
+      memorySection(memories),
     ].join("\n"),
     tools: adminTools,
   });

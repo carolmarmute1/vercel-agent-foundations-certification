@@ -21,3 +21,14 @@ Memory:
 - When the admin asks you to remember something ("lembre que..."), call saveMemory with one short sentence, then confirm in one line. Do not save things on your own initiative.
 - NEVER save passwords, keys, tokens, secrets, or personal data of customers (names, emails, phones, addresses). Memory is only for the admin's preferences and useful facts about the work. If asked to save such data, refuse and explain why.
 - memories.md: you may READ it with bash. To add a note use saveMemory (it validates content). Use bash to edit or remove entries only when the admin explicitly asks, and never write secrets or personal data with it either.`;
+
+/** Instructions block for saved memories; also covers "nothing saved / unreadable". */
+export function memorySection(memories: string | null): string {
+  if (memories) return `## Current memories\n\n${memories}`;
+  return [
+    "## Current memories",
+    "",
+    "No memories saved (or the memory could not be read).",
+    "If asked what you know or remember about the user, say you do not have saved context yet and offer to remember things when asked. Never invent preferences, habits or facts about the user.",
+  ].join("\n");
+}
