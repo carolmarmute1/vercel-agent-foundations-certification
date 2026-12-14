@@ -133,7 +133,7 @@ function StockBadge({ stock }: { stock: FoundOutput["stock"] }) {
     cls = "bg-secondary text-muted-foreground";
   } else if (!stock.available) {
     label = "Indisponível";
-    cls = "bg-destructive/10 text-destructive";
+    cls = "bg-destructive/10 text-red-800 dark:text-red-300";
   } else if (stock.lowStock) {
     label = "Pouco estoque";
     cls = "bg-amber-500/15 text-amber-700 dark:text-amber-400";
@@ -155,7 +155,7 @@ function CardMessage({ tone, text }: { tone: "error" | "info"; text: string }) {
       className={cn(
         "rounded-md border px-3 py-2 text-sm",
         tone === "error"
-          ? "border-destructive/40 bg-destructive/10 text-destructive"
+          ? "border-destructive/40 bg-destructive/10 text-red-800 dark:text-red-300"
           : "border-border bg-secondary text-muted-foreground",
       )}
     >

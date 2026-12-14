@@ -75,7 +75,7 @@ export function AgentProductList({
               {p.image && (
                 <Image
                   src={p.image}
-                  alt={p.name}
+                  alt=""
                   fill
                   sizes="(min-width: 640px) 160px, 45vw"
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -99,7 +99,7 @@ function ToolError({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-red-800 dark:text-red-300"
     >
       {message}
     </div>

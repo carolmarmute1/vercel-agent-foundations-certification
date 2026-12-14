@@ -25,13 +25,14 @@ export default function AdminPage() {
         </div>
       </header>
 
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 py-4">
+      <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 py-4">
+        <h1 className="sr-only">Store Admin Agent</h1>
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-card">
           <AdminChatProvider>
             <AdminAgentChat />
           </AdminChatProvider>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

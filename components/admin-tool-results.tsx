@@ -37,7 +37,7 @@ function Loading({ label }: { label: string }) {
 
 function ErrorBox() {
   return (
-    <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+    <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-red-800 dark:text-red-300">
       {ERROR_TEXT}
     </div>
   );
@@ -256,7 +256,7 @@ function OutputBlock({ label, text, tone }: { label: string; text: string; tone?
         aria-label={label}
         className={cn(
           "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-secondary p-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          tone === "bad" ? "text-destructive" : "text-foreground",
+          tone === "bad" ? "text-red-800 dark:text-red-300" : "text-foreground",
         )}
       >
         {text}
@@ -303,7 +303,7 @@ export function AdminBashResult({ invocation }: { invocation: BashInvocation }) 
     <section aria-label="Resultado do sandbox" className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
       {commandBlock}
       {o.error ? (
-        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-red-800 dark:text-red-300">
           Não consegui executar o comando no sandbox agora. Tente novamente em instantes.
         </div>
       ) : (

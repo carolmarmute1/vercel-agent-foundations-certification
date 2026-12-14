@@ -13,9 +13,9 @@ export function AgentButton() {
       onClick={toggleSidebar}
       aria-label="Toggle agent panel"
       aria-expanded={isOpen}
-      className="text-muted-foreground transition-colors hover:text-foreground"
+      className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:size-11"
     >
-      <Bot className="h-5 w-5" />
+      <Bot className="h-5 w-5" aria-hidden="true" />
     </button>
   )
 }

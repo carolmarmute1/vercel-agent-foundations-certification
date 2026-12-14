@@ -49,6 +49,7 @@ export function AgentChat() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      <h2 className="sr-only">Assistente de compras</h2>
       <Conversation className="flex-1">
         <ConversationContent>
           {messages.map((message) => {
@@ -99,7 +100,7 @@ export function AgentChat() {
         {error ? (
           <div
             role="alert"
-            className="mb-3 flex items-start justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            className="mb-3 flex items-start justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-red-800 dark:text-red-300"
           >
             <span>
               Desculpe, algo deu errado e não consegui responder agora. Tente
@@ -109,7 +110,7 @@ export function AgentChat() {
               type="button"
               onClick={clearError}
               aria-label="Dispensar mensagem de erro"
-              className="shrink-0 rounded p-0.5 hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="inline-flex shrink-0 items-center justify-center rounded p-0.5 hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 max-md:size-11"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -127,6 +128,7 @@ export function AgentChat() {
           <PromptInputFooter>
             <PromptInputTools />
             <PromptInputSubmit
+              className="max-md:size-11"
               status={status}
               disabled={!input.trim()}
               aria-label={
