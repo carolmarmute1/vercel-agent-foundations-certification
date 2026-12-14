@@ -1,11 +1,45 @@
 import { createModelCallToUIChunkTransform } from "@ai-sdk/workflow";
-import { createUIMessageStreamResponse, type UIMessage } from "ai";
+import { createUIMessageStreamResponse, type UIMessage, type UIMessageChunk } from "ai";
 import { start } from "workflow/api";
 import { isAdminRequest } from "@/lib/admin-auth";
 import { adminChatFlow } from "@/lib/workflows/admin-chat-flow";
 
 const MAX_MESSAGES = 100;
 const MAX_BODY_BYTES = 1_000_000;
+
+/**
+ * If the workflow run fails (e.g. AI Gateway auth, step error) the readable
+ * just closes with no error part, and the chat looks mute. After the stream
+ * ends, check the run result and emit an explicit error chunk when it failed.
+ */
+function failureNotice(run: { returnValue: Promise<unknown> }) {
+  return new TransformStream<UIMessageChunk, UIMessageChunk>({
+    async flush(controller) {
+      const STILL_RUNNING = Symbol("still-running");
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const outcome = await Promise.race([
+          run.returnValue,
+          new Promise<typeof STILL_RUNNING>((resolve) => {
+            timer = setTimeout(() => resolve(STILL_RUNNING), 5_000);
+          }),
+        ]);
+        // Still running after the wait: not a failure. Close the stream normally.
+        if (outcome === STILL_RUNNING) {
+          console.warn("[api/admin/chat] run still in progress after stream end; closing without error");
+        }
+      } catch (error) {
+        console.error("[api/admin/chat] run failed", error);
+        controller.enqueue({
+          type: "error",
+          errorText: "O assistente não conseguiu responder. Verifique o log do servidor.",
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+  });
+}
 
 export const POST = async (req: Request) => {
   // Defense in depth: proxy.ts already checks, the route checks again.
@@ -43,7 +77,7 @@ export const POST = async (req: Request) => {
             return "An error occurred.";
           },
         }),
-      ),
+      ).pipeThrough(failureNotice(run)),
       headers: { "x-workflow-run-id": run.runId },
     });
   } catch (error) {

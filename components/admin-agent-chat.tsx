@@ -6,7 +6,7 @@
  */
 import { useChat } from "@ai-sdk/react";
 import { X } from "lucide-react";
-import { AdminReturnsTable, AdminSalesCard, AdminStockTable, AdminTicketsTable } from "@/components/admin-tool-results";
+import { AdminBashResult, AdminReturnsTable, AdminSalesCard, AdminStockTable, AdminTicketsTable } from "@/components/admin-tool-results";
 import { useAdminChat } from "@/components/admin-chat-provider";
 import { AgentProductList } from "@/components/agent-product-list";
 import {
@@ -77,10 +77,12 @@ export function AdminAgentChat() {
                       return <AdminStockTable key={key} invocation={part} />;
                     case "tool-getSalesAnalytics":
                       return <AdminSalesCard key={key} invocation={part} />;
+                    case "tool-bash":
+                      return <AdminBashResult key={key} invocation={part} />;
                     case "tool-searchProducts":
                       return <AgentProductList key={key} invocation={part} />;
                     default:
-                      return null; // getAllCategories and others: no UI
+                      return null; // getAllCategories, saveMemory and others: no UI
                   }
                 })}
               </MessageContent>

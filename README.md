@@ -36,6 +36,8 @@ The storefront only needs `BYPASS_SECRET` to run. Once you start the agent chapt
 | `BYPASS_SECRET` | Yes | Vercel deployment-protection bypass secret. Sent as the `x-vercel-protection-bypass` header (and query param) on every Swag Store API call. Server-only — never give it a `NEXT_PUBLIC_` prefix. |
 | `API_BASE_URL` | No | Override the backend API base URL. Defaults to `https://vercel-agentic-swag-store-api.vercel.app/api`. |
 | `AI_GATEWAY_API_KEY` | Optional (local) | Vercel AI Gateway API key. Not needed when linked to a Vercel project via `vercel link` / OIDC. |
+| `ADMIN_PASSWORD` | Yes (for `/admin`) | Password for the admin area. Server-only. Unset = login disabled. |
+| `VERCEL_OIDC_TOKEN` | Yes (admin sandbox) | Authenticates Vercel Sandbox (admin `bash` tool and memory). Local: `vercel link && vercel env pull` (token expires in ~12 h). On Vercel it is injected automatically; the project needs Sandbox available on the plan/team. |
 | `NEXT_PUBLIC_SITE_URL` | No | Public site URL used for metadata. Defaults to `http://localhost:3000`. |
 
 `.env.local` is gitignored; `.env.example` is the redacted template.
@@ -93,6 +95,10 @@ Render modes: `/` is **static** (`force-static`, `revalidate = 60`), `/products/
 ### Admin
 
 `/admin` is gated behind `/admin/login` with a simple demo cookie set by `lib/admin-actions.ts`. The dashboard hosts the admin agent chat UI, which posts to `/api/admin/chat`. That route — like the customer `/api/chat` routes — is a workshop stub until you complete the corresponding chapter.
+
+### Admin sandbox and memory
+
+The admin agent has a `bash` tool that runs inside a named, persistent Vercel Sandbox (`lib/sandbox.ts`), never on the Next server, and no project env var is passed to it. `memories.md` in that sandbox is read at the start of every admin run and written through the `saveMemory` tool. See `DECISIONS.md` ("Sandbox e memória") for limits and caveats.
 
 ## Deployment
 

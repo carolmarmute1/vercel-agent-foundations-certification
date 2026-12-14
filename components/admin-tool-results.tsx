@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type {
+  BashInvocation,
   InventoryStockInvocation,
   ReturnsHistoryInvocation,
   SalesAnalyticsInvocation,
@@ -240,5 +241,87 @@ export function AdminSalesCard({ invocation }: { invocation: SalesAnalyticsInvoc
         </tbody>
       </TableShell>
     </div>
+  );
+}
+
+function OutputBlock({ label, text, tone }: { label: string; text: string; tone?: "bad" }) {
+  if (!text) return null;
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      {/* Focusable so keyboard users can scroll long output. */}
+      <pre
+        tabIndex={0}
+        aria-label={label}
+        className={cn(
+          "max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-secondary p-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          tone === "bad" ? "text-destructive" : "text-foreground",
+        )}
+      >
+        {text}
+      </pre>
+    </div>
+  );
+}
+
+export function AdminBashResult({ invocation }: { invocation: BashInvocation }) {
+  const command = invocation.input?.command;
+  const commandBlock = command ? (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground">Comando</p>
+      <pre
+        tabIndex={0}
+        aria-label="Comando executado"
+        className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border border-border bg-secondary p-2 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {command}
+      </pre>
+    </div>
+  ) : null;
+
+  if (isPending(invocation)) {
+    return (
+      <div role="status" aria-live="polite" className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
+        <p className="text-sm text-muted-foreground">Executando no sandbox...</p>
+        {commandBlock}
+      </div>
+    );
+  }
+  if (invocation.state === "output-error") {
+    return (
+      <div className="w-full space-y-2">
+        {commandBlock}
+        <ErrorBox />
+      </div>
+    );
+  }
+  if (invocation.state !== "output-available") return null;
+  const o = invocation.output;
+  const failed = !!o.error || o.timedOut || (o.exitCode !== null && o.exitCode !== 0);
+  return (
+    <section aria-label="Resultado do sandbox" className="w-full space-y-2 rounded-lg border border-border bg-card p-3">
+      {commandBlock}
+      {o.error ? (
+        <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          Não consegui executar o comando no sandbox agora. Tente novamente em instantes.
+        </div>
+      ) : (
+        <>
+          <OutputBlock label="Saída (stdout)" text={o.stdout} />
+          <OutputBlock label="Erros (stderr)" text={o.stderr} tone="bad" />
+          {!o.stdout && !o.stderr && <p className="text-xs text-muted-foreground">Sem saída.</p>}
+          <p className="flex flex-wrap items-center gap-2 text-xs">
+            <Pill tone={failed ? "bad" : "good"}>
+              {o.timedOut ? "Tempo esgotado" : `Código de saída: ${o.exitCode ?? "—"}`}
+            </Pill>
+            {o.truncated && (
+              <span role="note">
+                <Pill tone="warn">Saída truncada</Pill>
+              </span>
+            )}
+          </p>
+        </>
+      )}
+    </section>
   );
 }

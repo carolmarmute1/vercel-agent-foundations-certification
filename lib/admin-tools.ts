@@ -22,6 +22,7 @@ import {
   getBackOfficeSupportTickets,
 } from "@/lib/api";
 import { getAllCategories, searchProducts } from "@/lib/tools";
+import { appendMemory, MAX_COMMAND_CHARS, MAX_MEMORY_ENTRY_CHARS, runInSandbox } from "@/lib/sandbox";
 
 // Generic messages only: no upstream URLs, bodies or stack traces.
 function adminError(err: unknown): string {
@@ -196,7 +197,36 @@ export const getSalesAnalytics = tool({
 
 // Catalog tools are reused read-only from the storefront module to map a
 // category like "hoodies" to product ids before joining with sales/returns.
+// Runs ONLY in the Vercel Sandbox (never in the Next server) and never receives
+// project secrets. Errors are caught inside the step so a failing command is
+// not silently re-executed by workflow retries.
+export const bash = tool({
+  description:
+    "Run a bash command in an isolated, persistent Vercel Sandbox (Linux, python3 stdlib available) to compute over data: return rates, trends, joins. Write fetched JSON to /tmp with a heredoc, then run python3. Limits: 30 s per command, 8000 characters of command, output truncated at 10000 characters per stream. The sandbox has no store credentials. Do not use it to read or store secrets.",
+  inputSchema: z.object({
+    command: z.string().min(1).max(MAX_COMMAND_CHARS).describe("The bash command to run."),
+  }),
+  execute: async ({ command }) => {
+    "use step";
+    return runInSandbox(command);
+  },
+});
+
+export const saveMemory = tool({
+  description:
+    "Save ONE short note (preference or useful fact about how the admin works, e.g. 'prefers return rates as percentages') to the persistent memory file. Use only when the admin asks you to remember something. NEVER save passwords, keys, tokens, secrets or personal data of customers.",
+  inputSchema: z.object({
+    note: z.string().trim().min(3).max(MAX_MEMORY_ENTRY_CHARS).describe("One self-contained sentence."),
+  }),
+  execute: async ({ note }) => {
+    "use step";
+    return appendMemory(note);
+  },
+});
+
 export const adminTools = {
+  bash,
+  saveMemory,
   getSupportTickets,
   getReturnsHistory,
   getInventoryStock,
@@ -213,4 +243,5 @@ export type AdminAgentUIMessage = UIMessage<
 export type SupportTicketsInvocation = UIToolInvocation<typeof getSupportTickets>;
 export type ReturnsHistoryInvocation = UIToolInvocation<typeof getReturnsHistory>;
 export type InventoryStockInvocation = UIToolInvocation<typeof getInventoryStock>;
+export type BashInvocation = UIToolInvocation<typeof bash>;
 export type SalesAnalyticsInvocation = UIToolInvocation<typeof getSalesAnalytics>;
